@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Mess Fee Management System — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Admin-Only Login Gate -->
+  <section id="loginView" class="login-screen" aria-label="Admin Login">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div>
+          <h1>MessLedger Admin</h1>
+          <p>College Mess Fee Management System</p>
+        </div>
+      </div>
+
+      <div class="login-badge">Admin-Only Portal • 500 Student Capacity</div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="adminUsername">Admin ID</label>
+          <input
+            type="text"
+            id="adminUsername"
+            name="username"
+            placeholder="admin"
+            autocomplete="username"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="adminPassword">Password</label>
+          <input
+            type="password"
+            id="adminPassword"
+            name="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In to Admin Dashboard</button>
+      </form>
+
+      <div class="login-hint">
+        <span>Demo Admin Credentials:</span>
+        <code>admin</code> / <code>mess@2026</code>
+        <button type="button" id="fillDemoBtn" class="btn-link">Auto-fill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Admin Dashboard Shell -->
+  <div id="dashboardView" class="app-shell" hidden>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-text">
+          <span class="brand-title">MessLedger</span>
+          <span class="brand-sub">Admin Console</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Dashboard Navigation">
+        <button type="button" class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span>Fee Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="pending">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          <span>Pending Dues</span>
+          <span class="nav-count" id="sidebarPendingCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="monthly">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+          <span>Monthly Summary</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-pill">
+          <div class="admin-avatar" aria-hidden="true">AD</div>
+          <div class="admin-meta">
+            <span class="admin-name">Mess Administrator</span>
+            <span class="admin-role">Full Access</span>
+          </div>
+        </div>
+        <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm btn-full">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="menuToggleBtn" class="icon-btn mobile-only" aria-label="Toggle menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">Monthly Mess Fee Records</h2>
+            <p class="topbar-subtitle">Manage 500 hostel residents, monthly mess billing, and payment status</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="month-picker-wrap">
+            <label for="monthSelect" class="sr-only">Billing Month</label>
+            <select id="monthSelect" class="select-control" aria-label="Select billing month"></select>
+          </div>
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+          <button type="button" id="addStudentBtn" class="btn btn-primary">+ Add Student</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- KPI Cards -->
+        <section class="kpi-grid" aria-label="Summary Metrics">
+          <article class="kpi-card">
+            <div class="kpi-label">Total Students</div>
+            <div class="kpi-value" id="kpiTotalStudents">0</div>
+            <div class="kpi-foot" id="kpiActiveMonthLabel">Selected month</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Paid Students</div>
+            <div class="kpi-value text-success" id="kpiPaidCount">0</div>
+            <div class="kpi-foot" id="kpiPaidAmount">₹0 collected</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Pending Students</div>
+            <div class="kpi-value text-danger" id="kpiPendingCount">0</div>
+            <div class="kpi-foot" id="kpiPendingAmount">₹0 outstanding</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Collection Rate</div>
+            <div class="kpi-value" id="kpiCollectionRate">0%</div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="kpiProgressFill" style="width: 0%"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Overview & Pending Dues View -->
+        <section id="recordsPanel" class="panel">
+          <div class="toolbar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input
+                type="search"
+                id="searchInput"
+                placeholder="Search by student name or roll number (e.g., 24CSE001)..."
+                aria-label="Search students by name or roll number"
+              />
+            </div>
+
+            <div class="filter-group">
+              <select id="branchFilter" class="select-control" aria-label="Filter by branch">
+                <option value="ALL">All Branches</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="ME">ME</option>
+                <option value="CE">CE</option>
+                <option value="EE">EE</option>
+                <option value="IT">IT</option>
+              </select>
+
+              <select id="yearFilter" class="select-control" aria-label="Filter by year">
+                <option value="ALL">All Years</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+
+              <select id="statusFilter" class="select-control" aria-label="Filter by fee status">
+                <option value="ALL">All Status</option>
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+
+              <button type="button" id="clearFiltersBtn" class="btn btn-ghost btn-sm">Reset</button>
+            </div>
+          </div>
+
+          <!-- Bulk Action Bar -->
+          <div class="bulk-bar" id="bulkBar" hidden>
+            <span id="selectedCountLabel">0 students selected</span>
+            <div class="bulk-actions">
+              <button type="button" id="bulkMarkPaidBtn" class="btn btn-success btn-sm">Mark Paid</button>
+              <button type="button" id="bulkMarkPendingBtn" class="btn btn-warning btn-sm">Mark Pending</button>
+              <button type="button" id="clearSelectionBtn" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <!-- Students Table -->
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-check">
+                    <input type="checkbox" id="selectAllPage" aria-label="Select all students on current page" />
+                  </th>
+                  <th>Roll Number</th>
+                  <th>Student Name</th>
+                  <th>Branch</th>
+                  <th>Year</th>
+                  <th>Room No.</th>
+                  <th>Monthly Fee</th>
+                  <th>Status</th>
+                  <th>Payment Date</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="empty-state" hidden>
+            <p>No students match your current search or filter criteria.</p>
+            <button type="button" id="emptyResetBtn" class="btn btn-secondary btn-sm">Clear Filters</button>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="table-footer">
+            <div class="pagination-info" id="paginationInfo">Showing 0–0 of 0 students</div>
+            <div class="pagination-controls">
+              <label for="pageSizeSelect" class="sr-only">Rows per page</label>
+              <select id="pageSizeSelect" class="select-control select-sm">
+                <option value="15">15 / page</option>
+                <option value="25" selected>25 / page</option>
+                <option value="50">50 / page</option>
+                <option value="100">100 / page</option>
+              </select>
+              <button type="button" id="prevPageBtn" class="btn btn-secondary btn-sm">Previous</button>
+              <span id="pageNumberLabel" class="page-label">Page 1 of 1</span>
+              <button type="button" id="nextPageBtn" class="btn btn-secondary btn-sm">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Monthly Summary View -->
+        <section id="monthlyPanel" class="panel" hidden>
+          <div class="panel-header">
+            <div>
+              <h3>Monthly Collection Ledger</h3>
+              <p>Month-by-month breakdown across all registered hostel students</p>
+            </div>
+            <button type="button" id="resetDemoBtn" class="btn btn-ghost btn-sm">Reset 500 Demo Records</button>
+          </div>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Billing Month</th>
+                  <th>Standard Fee</th>
+                  <th>Total Students</th>
+                  <th>Paid Count</th>
+                  <th>Pending Count</th>
+                  <th>Collected Amount</th>
+                  <th>Pending Amount</th>
+                  <th>Collection %</th>
+                  <th class="col-actions">Inspect</th>
+                </tr>
+              </thead>
+              <tbody id="monthlySummaryBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Student Modal -->
+  <div id="studentModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Add New Student</h3>
+        <button type="button" class="icon-btn" data-close-modal="studentModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="studentForm" class="modal-body" novalidate>
+        <input type="hidden" id="editStudentId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fieldName">Full Name</label>
+            <input type="text" id="fieldName" required placeholder="e.g., Aarav Sharma" />
+          </div>
+          <div class="form-group">
+            <label for="fieldRoll">Roll Number</label>
+            <input type="text" id="fieldRoll" required placeholder="e.g., 24CSE001" />
+          </div>
+          <div class="form-group">
+            <label for="fieldBranch">Branch</label>
+            <select id="fieldBranch" required>
+              <option value="CSE">CSE</option>
+              <option value="ECE">ECE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="EE">EE</option>
+              <option value="IT">IT</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldYear">Year</label>
+            <select id="fieldYear" required>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldRoom">Room Number</label>
+            <input type="text" id="fieldRoom" required placeholder="e.g., B-204" />
+          </div>
+          <div class="form-group">
+            <label for="fieldFee">Monthly Fee (₹)</label>
+            <input type="number" id="fieldFee" required min="500" max="20000" value="3800" />
+          </div>
+        </div>
+        <p id="studentFormError" class="form-error" hidden></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="studentModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveStudentBtn">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student Monthly Fee Ledger Modal -->
+  <div id="ledgerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="ledgerModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="ledgerModalTitle">Student Monthly Mess Ledger</h3>
+          <p id="ledgerSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="ledgerModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="student-meta-strip" id="ledgerMetaStrip"></div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Fee Amount</th>
+                <th>Status</th>
+                <th>Paid On</th>
+                <th>Receipt No.</th>
+                <th class="col-actions">Update</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="ledgerModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
