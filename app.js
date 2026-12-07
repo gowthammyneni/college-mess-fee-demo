@@ -4,8 +4,8 @@
   const STORAGE_KEY = 'messledger_v1_students';
   const AUTH_KEY = 'messledger_v1_admin_auth';
   const ADMIN_CREDENTIALS = {
-    username: 'admin',
-    password: 'mess@2026'
+    username: 'mess_manager',
+    password: 'mess_srider.p@2026'
   };
 
   const { BILLING_MONTHS, generateInitialStudents } = window.MessData;
